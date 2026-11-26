@@ -47,7 +47,12 @@ def validate(text):
 
 
 def write_entry(path=OUTPUT_PATH):
-    """Validate the greeting and write it, byte-identical every run."""
+    """Validate the greeting and write it, byte-identical every run.
+
+    Reads the file back after writing and checks the bytes on disk are
+    exactly what was validated, so a partial or altered write is caught
+    instead of silently submitted.
+    """
     text = validate(GREETING)
     data = text.encode("utf-8")
     directory = os.path.dirname(path)
@@ -55,6 +60,11 @@ def write_entry(path=OUTPUT_PATH):
         os.makedirs(directory, exist_ok=True)
     with open(path, "wb") as handle:
         handle.write(data)
+    with open(path, "rb") as handle:
+        on_disk = handle.read()
+    if on_disk != data:
+        raise ValueError("read-back mismatch: %s was not written as validated" % path)
+    validate(on_disk.decode("utf-8"))
     return data
 
 
